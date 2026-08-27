@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Service Log">
+<meta name="theme-color" content="#161b20">
+<title>CSC Field Notes Log</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  html, body {
+    margin: 0; padding: 0;
+    background: #161b20;
+  }
+
+  #csc-log-root {
+    --bg-deep: #161b20;
+    --bg-panel: #1f262d;
+    --bg-panel-raised: #262f37;
+    --border-metal: #37424c;
+    --accent-amber: #e8a13a;
+    --accent-teal: #4fa9a0;
+    --text-primary: #edf1f4;
+    --text-muted: #8b98a4;
+    --danger: #d1584a;
+    --done-green: #5c9a6b;
+
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    border-radius: 10px;
+    padding: 0;
+    max-width: 760px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--border-metal);
+    min-height: 100vh;
+  }
+
+  #csc-log-root * { box-sizing: border-box; }
+
+  .csc-header {
+    background: linear-gradient(180deg, #232b32, #1c232a);
+    border-bottom: 3px solid var(--accent-amber);
+    padding: 22px 26px 18px;
+    position: relative;
+  }
+  .csc-header::after {
+    content: '';
+    position: absolute;
+    top: 14px; right: 20px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent-amber);
+    box-shadow: 0 0 8px 2px rgba(232,161,58,0.6);
+  }
+  .csc-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--accent-teal);
+    text-transform: uppercase;
+    margin: 0 0 4px;
+  }
+  .csc-title {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin: 0;
+    color: var(--text-primary);
+  }
+  .csc-sub {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin: 6px 0 0;
+  }
+
+  .csc-body { padding: 20px 22px 26px; }
+
+  /* --- composer --- */
+  .csc-composer {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-metal);
+    border-radius: 8px;
+    padding: 16px 16px 14px;
+    margin-bottom: 22px;
+  }
+  .csc-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .csc-field { flex: 1 1 160px; display: flex; flex-direction: column; gap: 5px; }
+  .csc-field label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .csc-field input, .csc-field select, .csc-field textarea {
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--border-metal);
+    border-radius: 5px;
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+  }
+  .csc-field input:focus, .csc-field select:focus, .csc-field textarea:focus {
+    border-color: var(--accent-amber);
+  }
+  .csc-field textarea { resize: vertical; min-height: 54px; font-family: 'Inter', sans-serif; }
+
+  .csc-cat-select { display: flex; gap: 8px; flex-wrap: wrap; }
+  .csc-cat-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 7px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-metal);
+    background: var(--bg-panel-raised);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .csc-cat-btn.active[data-cat="quote"] { background: rgba(232,161,58,0.18); border-color: var(--accent-amber); color: var(--accent-amber); }
+  .csc-cat-btn.active[data-cat="revisit"] { background: rgba(79,169,160,0.18); border-color: var(--accent-teal); color: var(--accent-teal); }
+  .csc-cat-btn.active[data-cat="fyi"] { background: rgba(139,152,164,0.22); border-color: var(--text-muted); color: var(--text-primary); }
+
+  .csc-add-btn {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    font-size: 14px;
+    background: var(--accent-amber);
+    color: #1c1206;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    cursor: pointer;
+    margin-top: 4px;
+  }
+  .csc-add-btn:hover { filter: brightness(1.08); }
+  .csc-add-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .csc-error { color: var(--danger); font-size: 12px; margin-top: 6px; display: none; }
+
+  /* --- filters --- */
+  .csc-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+  .csc-tab {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    padding: 6px 12px;
+    border-radius: 5px 5px 0 0;
+    border: 1px solid var(--border-metal);
+    border-bottom: none;
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .csc-tab.active { background: var(--bg-panel-raised); color: var(--text-primary); border-color: var(--accent-amber); }
+
+  /* --- tag cards --- */
+  .csc-list { display: flex; flex-direction: column; gap: 10px; }
+  .csc-empty {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 13px;
+    padding: 30px 10px;
+    border: 1px dashed var(--border-metal);
+    border-radius: 8px;
+  }
+
+  .csc-tag {
+    display: flex;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-metal);
+    border-left: 4px solid var(--text-muted);
+    border-radius: 6px;
+    padding: 12px 14px 12px 12px;
+    position: relative;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .csc-tag[data-cat="quote"] { border-left-color: var(--accent-amber); }
+  .csc-tag[data-cat="revisit"] { border-left-color: var(--accent-teal); }
+  .csc-tag.done { opacity: 0.55; }
+  .csc-tag.done .csc-note-text { text-decoration: line-through; }
+
+  .csc-hole {
+    flex: 0 0 auto;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 2px solid var(--border-metal);
+    background: var(--bg-deep);
+    margin-top: 2px;
+  }
+  .csc-tag[data-cat="quote"] .csc-hole { border-color: var(--accent-amber); }
+  .csc-tag[data-cat="revisit"] .csc-hole { border-color: var(--accent-teal); }
+  .csc-tag.done .csc-hole { border-color: var(--done-green); background: var(--done-green); }
+
+  .csc-tag-main { flex: 1; min-width: 0; }
+  .csc-tag-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .csc-job { font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 15px; text-transform: uppercase; letter-spacing: 0.01em; }
+  .csc-meta { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text-muted); letter-spacing: 0.03em; white-space: nowrap; }
+  .csc-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-right: 6px;
+    display: inline-block;
+  }
+  .csc-badge.quote { background: rgba(232,161,58,0.18); color: var(--accent-amber); }
+  .csc-badge.revisit { background: rgba(79,169,160,0.18); color: var(--accent-teal); }
+  .csc-badge.fyi { background: rgba(139,152,164,0.22); color: var(--text-primary); }
+  .csc-badge.priority-high { background: rgba(209,88,74,0.2); color: var(--danger); }
+  .csc-badge.priority-stale { background: rgba(232,161,58,0.14); color: var(--accent-amber); border: 1px dashed var(--accent-amber); }
+
+  .csc-priority-select { display: flex; gap: 8px; flex-wrap: wrap; }
+  .csc-priority-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    padding: 7px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border-metal);
+    background: var(--bg-panel-raised);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .csc-priority-btn.active[data-pri="high"] { background: rgba(209,88,74,0.2); border-color: var(--danger); color: var(--danger); }
+  .csc-priority-btn.active[data-pri="medium"] { background: rgba(232,161,58,0.16); border-color: var(--accent-amber); color: var(--accent-amber); }
+  .csc-priority-btn.active[data-pri="low"] { background: rgba(139,152,164,0.2); border-color: var(--text-muted); color: var(--text-primary); }
+
+  .csc-tag.priority-high { border-color: var(--danger); box-shadow: 0 0 0 1px rgba(209,88,74,0.25); }
+
+  .csc-summary {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+    margin-bottom: 12px;
+  }
+  .csc-summary strong { color: var(--text-primary); font-weight: 600; }
+  .csc-summary .hi { color: var(--danger); font-weight: 600; }
+  .csc-summary .stale { color: var(--accent-amber); font-weight: 600; }
+
+  .csc-note-text { font-size: 13.5px; line-height: 1.45; margin: 6px 0 8px; color: var(--text-primary); }
+  .csc-tag-actions { display: flex; gap: 8px; }
+  .csc-tag-actions button {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    background: none;
+    border: 1px solid var(--border-metal);
+    color: var(--text-muted);
+    border-radius: 4px;
+    padding: 4px 9px;
+    cursor: pointer;
+  }
+  .csc-tag-actions button:hover { border-color: var(--text-primary); color: var(--text-primary); }
+  .csc-tag-actions button.csc-del:hover { border-color: var(--danger); color: var(--danger); }
+
+  .csc-loading { text-align: center; color: var(--text-muted); font-size: 13px; padding: 24px; }
+  .csc-conn { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text-muted); text-align: center; padding: 6px; }
+  .csc-conn.err { color: var(--danger); }
+
+  /* --- photos --- */
+  .csc-photo-btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--border-metal);
+    color: var(--text-muted);
+    border-radius: 5px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  .csc-photo-btn:hover { color: var(--text-primary); border-color: var(--accent-amber); }
+  .csc-photo-previews { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .csc-photo-preview { position: relative; width: 56px; height: 56px; }
+  .csc-photo-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; border: 1px solid var(--border-metal); }
+  .csc-photo-preview button {
+    position: absolute; top: -6px; right: -6px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--danger); color: #fff; border: none;
+    font-size: 11px; line-height: 1; cursor: pointer;
+  }
+  .csc-photo-compressing { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+
+  .csc-thumb-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .csc-thumb-row img {
+    width: 52px; height: 52px; object-fit: cover;
+    border-radius: 5px; border: 1px solid var(--border-metal);
+    cursor: pointer;
+  }
+
+  .csc-lightbox {
+    position: fixed; inset: 0; background: rgba(10,13,16,0.9);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; padding: 24px; cursor: zoom-out;
+  }
+  .csc-lightbox img { max-width: 100%; max-height: 100%; border-radius: 6px; }
+</style>
+</head>
+<body>
+
+<div id="csc-log-root">
+  <div class="csc-header">
+    <p class="csc-eyebrow">Combustion Service Corp.</p>
+    <h1 class="csc-title">Field Notes Log</h1>
+    <p class="csc-sub">Anything a tech mentions on a job — quoted here before it gets lost.</p>
+  </div>
+
+  <div class="csc-body">
+    <div class="csc-composer">
+      <div class="csc-row">
+        <div class="csc-field" style="flex: 1 1 220px;">
+          <label for="csc-job">Job / Site</label>
+          <input type="text" id="csc-job" placeholder="e.g. Ridgewood HS, Boiler #2">
+        </div>
+        <div class="csc-field" style="flex: 1 1 160px;">
+          <label for="csc-tech">Reported by</label>
+          <select id="csc-tech">
+            <option value="">Select tech…</option>
+            <option>Bruce Sanders</option>
+            <option>Pete Clarken</option>
+            <option>Martin Kaszycki</option>
+            <option>Mike Catena</option>
+            <option>Sebastian</option>
+            <option>Ken Kimil</option>
+            <option>Will Kilpatrick</option>
+            <option>Danny Kellner</option>
+            <option value="__other__">Other…</option>
+          </select>
+        </div>
+      </div>
+      <div class="csc-row" id="csc-other-row" style="display:none;">
+        <div class="csc-field">
+          <label for="csc-tech-other">Name</label>
+          <input type="text" id="csc-tech-other" placeholder="Tech name">
+        </div>
+      </div>
+      <div class="csc-row">
+        <div class="csc-field">
+          <label>What is it?</label>
+          <div class="csc-cat-select">
+            <button type="button" class="csc-cat-btn active" data-cat="fyi">Heads up</button>
+            <button type="button" class="csc-cat-btn" data-cat="quote">Needs a quote</button>
+            <button type="button" class="csc-cat-btn" data-cat="revisit">Needs revisit</button>
+          </div>
+        </div>
+      </div>
+      <div class="csc-row">
+        <div class="csc-field">
+          <label>Priority</label>
+          <div class="csc-priority-select">
+            <button type="button" class="csc-priority-btn active" data-pri="medium">Medium</button>
+            <button type="button" class="csc-priority-btn" data-pri="high">High</button>
+            <button type="button" class="csc-priority-btn" data-pri="low">Low</button>
+          </div>
+        </div>
+      </div>
+      <div class="csc-row">
+        <div class="csc-field">
+          <label for="csc-note">Note</label>
+          <textarea id="csc-note" placeholder="What did they see or say?"></textarea>
+        </div>
+      </div>
+      <div class="csc-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+        <label class="csc-photo-btn" for="csc-photo-input">📷 Add photo</label>
+        <input type="file" id="csc-photo-input" accept="image/*" capture="environment" multiple style="display:none;">
+        <div class="csc-photo-compressing" id="csc-photo-status"></div>
+        <div class="csc-photo-previews" id="csc-photo-previews"></div>
+      </div>
+      <button class="csc-add-btn" id="csc-add-btn">Add to log</button>
+      <div class="csc-error" id="csc-error">Add a job/site and a note before saving.</div>
+    </div>
+
+    <div class="csc-summary" id="csc-summary"></div>
+
+    <div class="csc-tabs" id="csc-tabs">
+      <button class="csc-tab active" data-filter="open">Open</button>
+      <button class="csc-tab" data-filter="quote">Needs Quote</button>
+      <button class="csc-tab" data-filter="revisit">Needs Revisit</button>
+      <button class="csc-tab" data-filter="fyi">Heads Up</button>
+      <button class="csc-tab" data-filter="done">Done</button>
+    </div>
+
+    <div id="csc-list-wrap">
+      <div class="csc-loading">Connecting…</div>
+    </div>
+    <div class="csc-conn" id="csc-conn"></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- Firebase (free tier). See setup instructions from Claude for  -->
+<!-- how to create your project and get these six values.          -->
+<!-- ============================================================ -->
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script>
+  // ====== PASTE YOUR FIREBASE CONFIG HERE ======
+  const firebaseConfig = {
+    apiKey: "AIzaSyCYq-6Q_krOnTm3nnzyY4O73lNeVIdFuyc",
+    authDomain: "combustion---service-log.firebaseapp.com",
+    projectId: "combustion---service-log",
+    storageBucket: "combustion---service-log.firebasestorage.app",
+    messagingSenderId: "878050389410",
+    appId: "1:878050389410:web:8e070c799a48840e6d56fb"
+  };
+  // ================================================
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  const NOTES_DOC = db.collection('csc-service-log').doc('notes');
+  const PHOTOS_COL = db.collection('csc-service-log-photos');
+</script>
+
+<script>
+(function() {
+  const MAX_PHOTOS = 3;
+  let notes = [];
+  let currentFilter = 'open';
+  let selectedCat = 'fyi';
+  let selectedPriority = 'medium';
+  let pendingPhotos = [];
+  const photoCache = {};
+
+  const listWrap = document.getElementById('csc-list-wrap');
+  const errorEl = document.getElementById('csc-error');
+  const techSelect = document.getElementById('csc-tech');
+  const otherRow = document.getElementById('csc-other-row');
+  const photoInput = document.getElementById('csc-photo-input');
+  const photoPreviews = document.getElementById('csc-photo-previews');
+  const photoStatus = document.getElementById('csc-photo-status');
+  const connEl = document.getElementById('csc-conn');
+
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('decode failed'));
+        img.onload = () => {
+          const maxDim = 1000;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.65));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPhotoPreviews() {
+    photoPreviews.innerHTML = pendingPhotos.map((src, i) => `
+      <div class="csc-photo-preview">
+        <img src="${src}">
+        <button type="button" class="csc-photo-remove" data-i="${i}">×</button>
+      </div>
+    `).join('');
+  }
+
+  photoInput.addEventListener('change', async () => {
+    const files = Array.from(photoInput.files).slice(0, MAX_PHOTOS - pendingPhotos.length);
+    if (files.length === 0) return;
+    photoStatus.textContent = 'Processing photo…';
+    try {
+      for (const file of files) {
+        pendingPhotos.push(await compressImage(file));
+      }
+    } catch (e) {
+      photoStatus.textContent = 'Could not read that photo — try again.';
+      setTimeout(() => { photoStatus.textContent = ''; }, 3000);
+      photoInput.value = '';
+      renderPhotoPreviews();
+      return;
+    }
+    photoStatus.textContent = '';
+    photoInput.value = '';
+    renderPhotoPreviews();
+  });
+
+  photoPreviews.addEventListener('click', (e) => {
+    const btn = e.target.closest('.csc-photo-remove');
+    if (!btn) return;
+    pendingPhotos.splice(Number(btn.dataset.i), 1);
+    renderPhotoPreviews();
+  });
+
+  function openLightbox(src) {
+    const box = document.createElement('div');
+    box.className = 'csc-lightbox';
+    box.innerHTML = `<img src="${src}">`;
+    box.addEventListener('click', () => box.remove());
+    document.body.appendChild(box);
+  }
+
+  async function loadPhotosFor(id, container) {
+    try {
+      const doc = await PHOTOS_COL.doc(id).get();
+      const photos = doc.exists ? (doc.data().photos || []) : [];
+      photoCache[id] = photos;
+      container.innerHTML = photos.map(src => `<img src="${src}">`).join('');
+    } catch (e) {
+      container.innerHTML = '';
+    }
+  }
+
+  function catLabel(cat) {
+    return cat === 'quote' ? 'Needs Quote' : cat === 'revisit' ? 'Needs Revisit' : 'Heads Up';
+  }
+
+  const STALE_DAYS = 3;
+  function ageDays(iso) { return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); }
+  function isStale(n) { return n.status === 'open' && ageDays(n.createdAt) >= STALE_DAYS; }
+  function priorityWeight(p) { return p === 'high' ? 2 : p === 'low' ? 0 : 1; }
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ' +
+           d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  // Live sync: every device watching this doc updates the instant anyone saves.
+  NOTES_DOC.onSnapshot(
+    (doc) => {
+      notes = doc.exists ? JSON.parse(doc.data().json || '[]') : [];
+      connEl.textContent = '';
+      connEl.className = 'csc-conn';
+      render();
+    },
+    (err) => {
+      connEl.textContent = 'Connection lost — check your Firebase setup or internet connection.';
+      connEl.className = 'csc-conn err';
+    }
+  );
+
+  async function saveNotes() {
+    try {
+      await NOTES_DOC.set({ json: JSON.stringify(notes) });
+      return true;
+    } catch (e) {
+      listWrap.insertAdjacentHTML('afterbegin',
+        '<div class="csc-error" style="display:block; margin-bottom:10px;">Could not save — check your connection and try again.</div>');
+      return false;
+    }
+  }
+
+  function renderSummary() {
+    const openNotes = notes.filter(n => n.status === 'open');
+    const highCount = openNotes.filter(n => n.priority === 'high').length;
+    const staleCount = openNotes.filter(isStale).length;
+    const summaryEl = document.getElementById('csc-summary');
+    let html = `<strong>${openNotes.length}</strong> open`;
+    if (highCount > 0) html += ` · <span class="hi">${highCount} high priority</span>`;
+    if (staleCount > 0) html += ` · <span class="stale">${staleCount} open ${STALE_DAYS}+ days</span>`;
+    summaryEl.innerHTML = html;
+  }
+
+  function render() {
+    renderSummary();
+
+    const filtered = notes.filter(n => {
+      if (currentFilter === 'open') return n.status === 'open';
+      if (currentFilter === 'done') return n.status === 'done';
+      return n.status === 'open' && n.category === currentFilter;
+    });
+
+    if (currentFilter === 'done') {
+      filtered.sort((a, b) => new Date(b.doneAt || b.createdAt) - new Date(a.doneAt || a.createdAt));
+    } else {
+      filtered.sort((a, b) => {
+        const wa = priorityWeight(a.priority) + (isStale(a) ? 0.5 : 0);
+        const wb = priorityWeight(b.priority) + (isStale(b) ? 0.5 : 0);
+        if (wa !== wb) return wb - wa;
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      });
+    }
+
+    if (filtered.length === 0) {
+      listWrap.innerHTML = '<div class="csc-empty">Nothing here yet. Add a note above once a tech flags something.</div>';
+      return;
+    }
+
+    listWrap.innerHTML = '<div class="csc-list">' + filtered.map(n => {
+      const high = n.priority === 'high';
+      const stale = isStale(n);
+      return `
+      <div class="csc-tag ${n.status === 'done' ? 'done' : ''} ${high ? 'priority-high' : ''}" data-cat="${n.category}">
+        <div class="csc-hole"></div>
+        <div class="csc-tag-main">
+          <div class="csc-tag-top">
+            <span class="csc-job">${escapeHtml(n.job)}</span>
+            <span class="csc-meta">${escapeHtml(n.tech || 'Unknown')} · ${fmtDate(n.createdAt)}</span>
+          </div>
+          <span class="csc-badge ${n.category}">${catLabel(n.category)}</span>
+          ${high ? '<span class="csc-badge priority-high">⚠ High</span>' : ''}
+          ${stale ? `<span class="csc-badge priority-stale">${ageDays(n.createdAt)}d open</span>` : ''}
+          <p class="csc-note-text">${escapeHtml(n.note)}</p>
+          ${n.hasPhoto ? `<div class="csc-thumb-row" data-photo-for="${n.id}"><span class="csc-thumb-loading">Loading photo…</span></div>` : ''}
+          <div class="csc-tag-actions">
+            <button class="csc-toggle" data-id="${n.id}">${n.status === 'done' ? 'Reopen' : 'Mark done'}</button>
+            <button class="csc-del" data-id="${n.id}">Delete</button>
+          </div>
+        </div>
+      </div>
+    `;
+    }).join('') + '</div>';
+
+    listWrap.querySelectorAll('[data-photo-for]').forEach(container => {
+      const id = container.dataset.photoFor;
+      if (photoCache[id]) {
+        container.innerHTML = photoCache[id].map(src => `<img src="${src}">`).join('');
+      } else {
+        loadPhotosFor(id, container);
+      }
+    });
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+  }
+
+  document.querySelectorAll('.csc-cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.csc-cat-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedCat = btn.dataset.cat;
+    });
+  });
+
+  document.querySelectorAll('.csc-priority-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.csc-priority-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedPriority = btn.dataset.pri;
+    });
+  });
+
+  techSelect.addEventListener('change', () => {
+    otherRow.style.display = techSelect.value === '__other__' ? 'flex' : 'none';
+  });
+
+  document.getElementById('csc-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('.csc-tab');
+    if (!btn) return;
+    document.querySelectorAll('.csc-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    render();
+  });
+
+  listWrap.addEventListener('click', async (e) => {
+    if (e.target.closest('.csc-thumb-row') && e.target.tagName === 'IMG') {
+      openLightbox(e.target.src);
+      return;
+    }
+    const toggleBtn = e.target.closest('.csc-toggle');
+    const delBtn = e.target.closest('.csc-del');
+    if (toggleBtn) {
+      const id = toggleBtn.dataset.id;
+      const n = notes.find(x => x.id === id);
+      if (n) {
+        n.status = n.status === 'done' ? 'open' : 'done';
+        n.doneAt = n.status === 'done' ? new Date().toISOString() : null;
+        await saveNotes();
+      }
+    } else if (delBtn) {
+      const id = delBtn.dataset.id;
+      if (confirm('Delete this note?')) {
+        const deleted = notes.find(x => x.id === id);
+        notes = notes.filter(x => x.id !== id);
+        await saveNotes();
+        if (deleted && deleted.hasPhoto) {
+          try { await PHOTOS_COL.doc(id).delete(); } catch (e) { /* best effort */ }
+          delete photoCache[id];
+        }
+      }
+    }
+  });
+
+  document.getElementById('csc-add-btn').addEventListener('click', async () => {
+    const job = document.getElementById('csc-job').value.trim();
+    const note = document.getElementById('csc-note').value.trim();
+    let tech = techSelect.value;
+    if (tech === '__other__') tech = document.getElementById('csc-tech-other').value.trim();
+
+    if (!job || !note) {
+      errorEl.style.display = 'block';
+      return;
+    }
+    errorEl.style.display = 'none';
+
+    const addBtn = document.getElementById('csc-add-btn');
+    addBtn.disabled = true;
+    addBtn.textContent = 'Saving…';
+
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const photosToSave = pendingPhotos.slice();
+
+    notes.push({
+      id, job, tech, category: selectedCat, priority: selectedPriority, note,
+      status: 'open',
+      hasPhoto: photosToSave.length > 0,
+      createdAt: new Date().toISOString()
+    });
+
+    document.getElementById('csc-job').value = '';
+    document.getElementById('csc-note').value = '';
+    document.getElementById('csc-tech-other').value = '';
+    techSelect.value = '';
+    otherRow.style.display = 'none';
+    pendingPhotos = [];
+    renderPhotoPreviews();
+    selectedPriority = 'medium';
+    document.querySelectorAll('.csc-priority-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.csc-priority-btn[data-pri="medium"]').classList.add('active');
+
+    currentFilter = 'open';
+    document.querySelectorAll('.csc-tab').forEach(b => b.classList.remove('active'));
+    document.querySelector('.csc-tab[data-filter="open"]').classList.add('active');
+
+    await saveNotes();
+
+    if (photosToSave.length > 0) {
+      try {
+        await PHOTOS_COL.doc(id).set({ photos: photosToSave });
+        photoCache[id] = photosToSave;
+        render();
+      } catch (e) {
+        listWrap.insertAdjacentHTML('afterbegin',
+          '<div class="csc-error" style="display:block; margin-bottom:10px;">Note saved, but the photo didn\'t upload — try attaching it again.</div>');
+      }
+    }
+
+    addBtn.disabled = false;
+    addBtn.textContent = 'Add to log';
+  });
+})();
+</script>
+</body>
+</html>
