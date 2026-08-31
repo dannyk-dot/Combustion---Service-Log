@@ -381,7 +381,7 @@
       </div>
       <div class="csc-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
         <label class="csc-photo-btn" for="csc-photo-input">📷 Add photo</label>
-        <input type="file" id="csc-photo-input" accept="image/*" capture="environment" multiple style="display:none;">
+        <input type="file" id="csc-photo-input" accept="image/*" multiple style="display:none;">
         <div class="csc-photo-compressing" id="csc-photo-status"></div>
         <div class="csc-photo-previews" id="csc-photo-previews"></div>
       </div>
@@ -432,7 +432,7 @@
 
 <script>
 (function() {
-  const MAX_PHOTOS = 3;
+  const MAX_PHOTOS = 6;
   let notes = [];
   let currentFilter = 'open';
   let selectedCat = 'fyi';
@@ -522,8 +522,8 @@
 
   async function loadPhotosFor(id, container) {
     try {
-      const doc = await PHOTOS_COL.doc(id).get();
-      const photos = doc.exists ? (doc.data().photos || []) : [];
+      const snap = await PHOTOS_COL.doc(id).collection('items').orderBy('order').get();
+      const photos = snap.docs.map(d => d.data().src);
       photoCache[id] = photos;
       container.innerHTML = photos.map(src => `<img src="${src}">`).join('');
     } catch (e) {
@@ -698,7 +698,12 @@
         notes = notes.filter(x => x.id !== id);
         await saveNotes();
         if (deleted && deleted.hasPhoto) {
-          try { await PHOTOS_COL.doc(id).delete(); } catch (e) { /* best effort */ }
+          try {
+            const snap = await PHOTOS_COL.doc(id).collection('items').get();
+            const batch = db.batch();
+            snap.docs.forEach(d => batch.delete(d.ref));
+            await batch.commit();
+          } catch (e) { /* best effort */ }
           delete photoCache[id];
         }
       }
@@ -750,7 +755,10 @@
 
     if (photosToSave.length > 0) {
       try {
-        await PHOTOS_COL.doc(id).set({ photos: photosToSave });
+        const photosCol = PHOTOS_COL.doc(id).collection('items');
+        for (let i = 0; i < photosToSave.length; i++) {
+          await photosCol.doc('p' + i).set({ src: photosToSave[i], order: i });
+        }
         photoCache[id] = photosToSave;
         render();
       } catch (e) {
