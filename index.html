@@ -129,6 +129,7 @@
   .csc-cat-btn.active[data-cat="quote"] { background: rgba(232,161,58,0.18); border-color: var(--accent-amber); color: var(--accent-amber); }
   .csc-cat-btn.active[data-cat="revisit"] { background: rgba(79,169,160,0.18); border-color: var(--accent-teal); color: var(--accent-teal); }
   .csc-cat-btn.active[data-cat="fyi"] { background: rgba(139,152,164,0.22); border-color: var(--text-muted); color: var(--text-primary); }
+  .csc-cat-btn.active[data-cat="invoice"] { background: rgba(155,127,212,0.2); border-color: #b39ee8; color: #b39ee8; }
 
   .csc-add-btn {
     font-family: 'Oswald', sans-serif;
@@ -189,6 +190,7 @@
   }
   .csc-tag[data-cat="quote"] { border-left-color: var(--accent-amber); }
   .csc-tag[data-cat="revisit"] { border-left-color: var(--accent-teal); }
+  .csc-tag[data-cat="invoice"] { border-left-color: #b39ee8; }
   .csc-tag.done { opacity: 0.55; }
   .csc-tag.done .csc-note-text { text-decoration: line-through; }
 
@@ -202,6 +204,7 @@
   }
   .csc-tag[data-cat="quote"] .csc-hole { border-color: var(--accent-amber); }
   .csc-tag[data-cat="revisit"] .csc-hole { border-color: var(--accent-teal); }
+  .csc-tag[data-cat="invoice"] .csc-hole { border-color: #b39ee8; }
   .csc-tag.done .csc-hole { border-color: var(--done-green); background: var(--done-green); }
 
   .csc-tag-main { flex: 1; min-width: 0; }
@@ -221,6 +224,7 @@
   .csc-badge.quote { background: rgba(232,161,58,0.18); color: var(--accent-amber); }
   .csc-badge.revisit { background: rgba(79,169,160,0.18); color: var(--accent-teal); }
   .csc-badge.fyi { background: rgba(139,152,164,0.22); color: var(--text-primary); }
+  .csc-badge.invoice { background: rgba(155,127,212,0.2); color: #b39ee8; }
   .csc-badge.priority-high { background: rgba(209,88,74,0.2); color: var(--danger); }
   .csc-badge.priority-stale { background: rgba(232,161,58,0.14); color: var(--accent-amber); border: 1px dashed var(--accent-amber); }
 
@@ -360,6 +364,7 @@
             <button type="button" class="csc-cat-btn active" data-cat="fyi">Heads up</button>
             <button type="button" class="csc-cat-btn" data-cat="quote">Needs a quote</button>
             <button type="button" class="csc-cat-btn" data-cat="revisit">Needs revisit</button>
+            <button type="button" class="csc-cat-btn" data-cat="invoice">Invoice</button>
           </div>
         </div>
       </div>
@@ -396,6 +401,7 @@
       <button class="csc-tab" data-filter="quote">Needs Quote</button>
       <button class="csc-tab" data-filter="revisit">Needs Revisit</button>
       <button class="csc-tab" data-filter="fyi">Heads Up</button>
+      <button class="csc-tab" data-filter="invoice">Invoices</button>
       <button class="csc-tab" data-filter="done">Done</button>
     </div>
 
@@ -532,7 +538,10 @@
   }
 
   function catLabel(cat) {
-    return cat === 'quote' ? 'Needs Quote' : cat === 'revisit' ? 'Needs Revisit' : 'Heads Up';
+    if (cat === 'quote') return 'Needs Quote';
+    if (cat === 'revisit') return 'Needs Revisit';
+    if (cat === 'invoice') return 'Invoice';
+    return 'Heads Up';
   }
 
   const STALE_DAYS = 3;
