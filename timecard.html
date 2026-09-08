@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Time Card">
+<meta name="theme-color" content="#161b20">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<title>CSC Time Card</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  html, body { margin: 0; padding: 0; background: #161b20; }
+
+  #tc-root {
+    --bg-deep: #161b20;
+    --bg-panel: #1f262d;
+    --bg-panel-raised: #262f37;
+    --border-metal: #37424c;
+    --accent-amber: #e8a13a;
+    --accent-teal: #4fa9a0;
+    --text-primary: #edf1f4;
+    --text-muted: #8b98a4;
+    --danger: #d1584a;
+    --done-green: #5c9a6b;
+
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Inter', sans-serif;
+    border-radius: 10px;
+    max-width: 760px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--border-metal);
+    min-height: 100vh;
+  }
+  #tc-root * { box-sizing: border-box; }
+
+  .tc-header {
+    background: linear-gradient(180deg, #232b32, #1c232a);
+    border-bottom: 3px solid var(--accent-amber);
+    padding: 22px 26px 18px;
+    position: relative;
+  }
+  .tc-header::after {
+    content: ''; position: absolute; top: 14px; right: 20px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent-amber); box-shadow: 0 0 8px 2px rgba(232,161,58,0.6);
+  }
+  .tc-eyebrow {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em;
+    color: var(--accent-teal); text-transform: uppercase; margin: 0 0 4px;
+  }
+  .tc-title {
+    font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 26px;
+    letter-spacing: 0.03em; text-transform: uppercase; margin: 0; color: var(--text-primary);
+  }
+  .tc-sub { font-size: 13px; color: var(--text-muted); margin: 6px 0 0; }
+  .tc-nav { margin-top: 10px; }
+  .tc-nav a {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.05em;
+    color: var(--accent-teal); text-decoration: none;
+  }
+  .tc-nav a:hover { text-decoration: underline; }
+
+  .tc-body { padding: 20px 22px 26px; }
+
+  .tc-toptabs { display: flex; gap: 6px; margin-bottom: 20px; }
+  .tc-toptab {
+    flex: 1; font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: 0.03em;
+    text-transform: uppercase; font-size: 13px; text-align: center;
+    padding: 10px; border-radius: 6px; border: 1px solid var(--border-metal);
+    background: var(--bg-panel); color: var(--text-muted); cursor: pointer;
+  }
+  .tc-toptab.active { background: var(--accent-amber); color: #1c1206; border-color: var(--accent-amber); }
+
+  .tc-panel { display: none; }
+  .tc-panel.active { display: block; }
+
+  .tc-card {
+    background: var(--bg-panel); border: 1px solid var(--border-metal);
+    border-radius: 8px; padding: 18px 16px; margin-bottom: 16px;
+  }
+
+  .tc-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .tc-field label {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10px; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--text-muted);
+  }
+  .tc-field select, .tc-field input {
+    background: var(--bg-panel-raised); border: 1px solid var(--border-metal); border-radius: 5px;
+    color: var(--text-primary); font-family: 'Inter', sans-serif; font-size: 15px;
+    padding: 10px 12px; outline: none;
+  }
+  .tc-field select:focus, .tc-field input:focus { border-color: var(--accent-amber); }
+
+  .tc-status-idle {
+    text-align: center; padding: 18px 10px; color: var(--text-muted); font-size: 13.5px;
+    border: 1px dashed var(--border-metal); border-radius: 8px; margin-bottom: 16px;
+  }
+  .tc-status-active {
+    text-align: center; padding: 20px 14px; border-radius: 8px; margin-bottom: 16px;
+    background: rgba(92,154,107,0.12); border: 1px solid var(--done-green);
+  }
+  .tc-status-active .tc-job-name {
+    font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 19px;
+    text-transform: uppercase; color: var(--text-primary); margin: 0 0 4px;
+  }
+  .tc-status-active .tc-since {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--text-muted); margin-bottom: 8px;
+  }
+  .tc-elapsed {
+    font-family: 'IBM Plex Mono', monospace; font-size: 28px; font-weight: 600;
+    color: var(--done-green); letter-spacing: 0.02em;
+  }
+
+  .tc-btn {
+    width: 100%; font-family: 'Oswald', sans-serif; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; font-size: 15px; border: none; border-radius: 6px;
+    padding: 14px 20px; cursor: pointer; margin-top: 4px;
+  }
+  .tc-btn-in { background: var(--accent-amber); color: #1c1206; }
+  .tc-btn-in:hover { filter: brightness(1.08); }
+  .tc-btn-out { background: var(--danger); color: #2a0e0a; }
+  .tc-btn-out:hover { filter: brightness(1.08); }
+  .tc-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .tc-switch-toggle {
+    background: none; border: none; color: var(--accent-teal);
+    font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; letter-spacing: 0.04em;
+    cursor: pointer; padding: 10px 0 0; text-decoration: underline; display: block; margin: 0 auto;
+  }
+
+  .tc-today-list { margin-top: 6px; }
+  .tc-today-title {
+    font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+  }
+  .tc-shift-row {
+    display: flex; justify-content: space-between; gap: 8px; padding: 8px 0;
+    border-bottom: 1px solid var(--border-metal); font-size: 13px;
+  }
+  .tc-shift-row:last-child { border-bottom: none; }
+  .tc-shift-job { font-weight: 600; }
+  .tc-shift-time { color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; }
+  .tc-shift-dur { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent-teal); white-space: nowrap; }
+
+  .tc-week-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; gap: 8px;
+  }
+  .tc-week-btn {
+    font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: var(--bg-panel-raised);
+    border: 1px solid var(--border-metal); color: var(--text-primary); border-radius: 5px;
+    padding: 8px 12px; cursor: pointer;
+  }
+  .tc-week-btn:hover { border-color: var(--accent-amber); }
+  .tc-week-label {
+    font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 14px;
+    text-transform: uppercase; letter-spacing: 0.02em; text-align: center; flex: 1;
+  }
+
+  .tc-tech-block { margin-bottom: 18px; }
+  .tc-tech-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 15px;
+    text-transform: uppercase; letter-spacing: 0.01em; margin-bottom: 8px;
+    border-bottom: 2px solid var(--accent-amber); padding-bottom: 6px;
+  }
+  .tc-tech-total {
+    font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--accent-amber);
+  }
+  .tc-shift-line {
+    display: flex; justify-content: space-between; gap: 8px; padding: 6px 0;
+    font-size: 12.5px; border-bottom: 1px dashed var(--border-metal);
+  }
+  .tc-shift-line:last-child { border-bottom: none; }
+  .tc-shift-line .job { flex: 1; }
+  .tc-shift-line .when { color: var(--text-muted); font-family: 'IBM Plex Mono', monospace; font-size: 11px; white-space: nowrap; }
+  .tc-shift-line .dur { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; white-space: nowrap; }
+  .tc-ongoing-tag {
+    font-family: 'IBM Plex Mono', monospace; font-size: 9.5px; letter-spacing: 0.05em;
+    color: var(--done-green); text-transform: uppercase; margin-left: 6px;
+  }
+
+  .tc-grand-total {
+    margin-top: 6px; padding: 14px; background: var(--bg-panel-raised);
+    border: 1px solid var(--accent-amber); border-radius: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .tc-grand-total .label {
+    font-family: 'Oswald', sans-serif; font-weight: 600; text-transform: uppercase; font-size: 13px;
+  }
+  .tc-grand-total .value {
+    font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: var(--accent-amber); font-weight: 600;
+  }
+
+  .tc-empty {
+    text-align: center; color: var(--text-muted); font-size: 13px; padding: 24px 10px;
+    border: 1px dashed var(--border-metal); border-radius: 8px;
+  }
+  .tc-loading { text-align: center; color: var(--text-muted); font-size: 13px; padding: 24px; }
+  .tc-conn { font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; color: var(--text-muted); text-align: center; padding: 6px; }
+  .tc-conn.err { color: var(--danger); }
+</style>
+</head>
+<body>
+
+<div id="tc-root">
+  <div class="tc-header">
+    <p class="tc-eyebrow">Combustion Service Corp.</p>
+    <h1 class="tc-title">Time Card</h1>
+    <p class="tc-sub">Clock in when you start a job, clock out or switch when you move on.</p>
+    <div class="tc-nav"><a href="index.html">← Field Notes Log</a></div>
+  </div>
+
+  <div class="tc-body">
+    <div class="tc-toptabs" id="tc-toptabs">
+      <div class="tc-toptab active" data-tab="clock">Clock In/Out</div>
+      <div class="tc-toptab" data-tab="timesheet">Timesheet</div>
+    </div>
+
+    <!-- CLOCK PANEL -->
+    <div class="tc-panel active" id="tc-panel-clock">
+      <div class="tc-card">
+        <div class="tc-field">
+          <label for="tc-tech-select">Who are you?</label>
+          <select id="tc-tech-select">
+            <option value="">Select your name…</option>
+            <option>Bruce Sanders</option>
+            <option>Pete Clarken</option>
+            <option>Martin Kaszycki</option>
+            <option>Mike Catena</option>
+            <option>Sebastian</option>
+            <option>Ken Kimil</option>
+            <option>Will Kilpatrick</option>
+            <option>Danny Kellner</option>
+          </select>
+        </div>
+
+        <div id="tc-clock-area"></div>
+      </div>
+
+      <div class="tc-card" id="tc-today-card" style="display:none;">
+        <div class="tc-today-title">Today</div>
+        <div class="tc-today-list" id="tc-today-list"></div>
+      </div>
+    </div>
+
+    <!-- TIMESHEET PANEL -->
+    <div class="tc-panel" id="tc-panel-timesheet">
+      <div class="tc-week-nav">
+        <button class="tc-week-btn" id="tc-week-prev">‹ Prev</button>
+        <div class="tc-week-label" id="tc-week-label"></div>
+        <button class="tc-week-btn" id="tc-week-next">Next ›</button>
+      </div>
+      <div id="tc-timesheet-body">
+        <div class="tc-loading">Connecting…</div>
+      </div>
+    </div>
+
+    <div class="tc-conn" id="tc-conn"></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyCYq-6Q_krOnTm3nnzyY4O73lNeVIdFuyc",
+    authDomain: "combustion---service-log.firebaseapp.com",
+    projectId: "combustion---service-log",
+    storageBucket: "combustion---service-log.firebasestorage.app",
+    messagingSenderId: "878050389410",
+    appId: "1:878050389410:web:8e070c799a48840e6d56fb"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+  const SHIFTS_COL = db.collection('csc-timecards');
+
+  const tcAuthReady = firebase.auth().signInAnonymously()
+    .catch(() => { /* handled by connection banner */ });
+</script>
+
+<script>
+(function() {
+  let shifts = [];
+  let selectedTech = localStorage.getItem('csc-tc-last-tech') || '';
+  let weekOffset = 0; // 0 = current week, -1 = last week, +1 = next week
+  let switchMode = false;
+
+  const connEl = document.getElementById('tc-conn');
+  const techSelect = document.getElementById('tc-tech-select');
+  const clockArea = document.getElementById('tc-clock-area');
+  const todayCard = document.getElementById('tc-today-card');
+  const todayList = document.getElementById('tc-today-list');
+  const weekLabel = document.getElementById('tc-week-label');
+  const timesheetBody = document.getElementById('tc-timesheet-body');
+
+  if (selectedTech) techSelect.value = selectedTech;
+
+  function fmtTime(iso) {
+    return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+  function fmtDateShort(iso) {
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function durationMs(shift) {
+    const end = shift.clockOut ? new Date(shift.clockOut) : new Date();
+    return Math.max(0, end - new Date(shift.clockIn));
+  }
+  function fmtDuration(ms) {
+    const totalMin = Math.floor(ms / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return `${h}h ${m}m`;
+  }
+  function fmtDurationClock(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+  function isSameDay(iso, ref) {
+    const a = new Date(iso), b = ref;
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+  function getWeekRange(offset) {
+    const now = new Date();
+    const day = now.getDay(); // 0 = Sun
+    const diffToMonday = (day === 0 ? -6 : 1) - day;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMonday + offset * 7);
+    monday.setHours(0,0,0,0);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    sunday.setHours(23,59,59,999);
+    return { start: monday, end: sunday };
+  }
+
+  function findOpenShift(tech) {
+    return shifts.find(s => s.tech === tech && !s.clockOut);
+  }
+
+  function renderClockArea() {
+    if (!selectedTech) {
+      clockArea.innerHTML = '<div class="tc-status-idle">Select your name above to clock in.</div>';
+      todayCard.style.display = 'none';
+      return;
+    }
+
+    const open = findOpenShift(selectedTech);
+
+    if (open) {
+      const elapsed = durationMs(open);
+      clockArea.innerHTML = `
+        <div class="tc-status-active">
+          <p class="tc-job-name">${escapeHtml(open.job)}</p>
+          <p class="tc-since">Since ${fmtTime(open.clockIn)}</p>
+          <div class="tc-elapsed" id="tc-live-elapsed">${fmtDurationClock(elapsed)}</div>
+        </div>
+        <button class="tc-btn tc-btn-out" id="tc-clock-out-btn">Clock Out</button>
+        <button type="button" class="tc-switch-toggle" id="tc-switch-toggle-btn">${switchMode ? 'Cancel' : 'Switch to a different job'}</button>
+        ${switchMode ? `
+          <div class="tc-field" style="margin-top:12px;">
+            <label for="tc-switch-job">New Job / Site</label>
+            <input type="text" id="tc-switch-job" placeholder="e.g. Fair Lawn BOE, Boiler #1">
+          </div>
+          <button class="tc-btn tc-btn-in" id="tc-switch-btn">Switch Job</button>
+        ` : ''}
+      `;
+      document.getElementById('tc-clock-out-btn').addEventListener('click', () => clockOut(open.id));
+      document.getElementById('tc-switch-toggle-btn').addEventListener('click', () => {
+        switchMode = !switchMode;
+        renderClockArea();
+      });
+      if (switchMode) {
+        document.getElementById('tc-switch-btn').addEventListener('click', () => {
+          const job = document.getElementById('tc-switch-job').value.trim();
+          if (!job) return;
+          switchJob(open.id, job);
+        });
+      }
+    } else {
+      clockArea.innerHTML = `
+        <div class="tc-field">
+          <label for="tc-job-input">Job / Site</label>
+          <input type="text" id="tc-job-input" placeholder="e.g. Ridgewood HS, Boiler #2">
+        </div>
+        <button class="tc-btn tc-btn-in" id="tc-clock-in-btn">Clock In</button>
+      `;
+      document.getElementById('tc-clock-in-btn').addEventListener('click', () => {
+        const job = document.getElementById('tc-job-input').value.trim();
+        if (!job) return;
+        clockIn(job);
+      });
+    }
+
+    renderTodayList();
+  }
+
+  function renderTodayList() {
+    const now = new Date();
+    const todays = shifts
+      .filter(s => s.tech === selectedTech && isSameDay(s.clockIn, now))
+      .sort((a, b) => new Date(b.clockIn) - new Date(a.clockIn));
+
+    if (todays.length === 0) {
+      todayCard.style.display = 'none';
+      return;
+    }
+    todayCard.style.display = 'block';
+    todayList.innerHTML = todays.map(s => `
+      <div class="tc-shift-row">
+        <div>
+          <div class="tc-shift-job">${escapeHtml(s.job)}</div>
+          <div class="tc-shift-time">${fmtTime(s.clockIn)} – ${s.clockOut ? fmtTime(s.clockOut) : 'ongoing'}</div>
+        </div>
+        <div class="tc-shift-dur">${fmtDuration(durationMs(s))}</div>
+      </div>
+    `).join('');
+  }
+
+  async function clockIn(job) {
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try {
+      await SHIFTS_COL.doc(id).set({
+        tech: selectedTech, job, clockIn: new Date().toISOString(), clockOut: null
+      });
+    } catch (e) {
+      alert('Could not clock in — check your connection and try again.');
+    }
+  }
+
+  async function clockOut(shiftId) {
+    try {
+      await SHIFTS_COL.doc(shiftId).update({ clockOut: new Date().toISOString() });
+    } catch (e) {
+      alert('Could not clock out — check your connection and try again.');
+    }
+  }
+
+  async function switchJob(oldShiftId, newJob) {
+    const now = new Date().toISOString();
+    try {
+      await SHIFTS_COL.doc(oldShiftId).update({ clockOut: now });
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      await SHIFTS_COL.doc(id).set({ tech: selectedTech, job: newJob, clockIn: now, clockOut: null });
+      switchMode = false;
+    } catch (e) {
+      alert('Could not switch jobs — check your connection and try again.');
+    }
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement('div');
+    d.textContent = str || '';
+    return d.innerHTML;
+  }
+
+  techSelect.addEventListener('change', () => {
+    selectedTech = techSelect.value;
+    localStorage.setItem('csc-tc-last-tech', selectedTech);
+    switchMode = false;
+    renderClockArea();
+  });
+
+  // Top-level tab switching
+  document.getElementById('tc-toptabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('.tc-toptab');
+    if (!tab) return;
+    document.querySelectorAll('.tc-toptab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const name = tab.dataset.tab;
+    document.getElementById('tc-panel-clock').classList.toggle('active', name === 'clock');
+    document.getElementById('tc-panel-timesheet').classList.toggle('active', name === 'timesheet');
+    if (name === 'timesheet') renderTimesheet();
+  });
+
+  document.getElementById('tc-week-prev').addEventListener('click', () => { weekOffset -= 1; renderTimesheet(); });
+  document.getElementById('tc-week-next').addEventListener('click', () => { weekOffset += 1; renderTimesheet(); });
+
+  function renderTimesheet() {
+    const { start, end } = getWeekRange(weekOffset);
+    const fmtOpt = { month: 'short', day: 'numeric' };
+    weekLabel.textContent = weekOffset === 0
+      ? `This Week (${start.toLocaleDateString('en-US', fmtOpt)} – ${end.toLocaleDateString('en-US', fmtOpt)})`
+      : `${start.toLocaleDateString('en-US', fmtOpt)} – ${end.toLocaleDateString('en-US', fmtOpt)}`;
+
+    const inRange = shifts.filter(s => {
+      const d = new Date(s.clockIn);
+      return d >= start && d <= end;
+    });
+
+    if (inRange.length === 0) {
+      timesheetBody.innerHTML = '<div class="tc-empty">No shifts logged this week.</div>';
+      return;
+    }
+
+    const byTech = {};
+    inRange.forEach(s => {
+      if (!byTech[s.tech]) byTech[s.tech] = [];
+      byTech[s.tech].push(s);
+    });
+
+    let grandTotalMs = 0;
+    const techNames = Object.keys(byTech).sort();
+
+    let html = '';
+    techNames.forEach(tech => {
+      const techShifts = byTech[tech].sort((a, b) => new Date(a.clockIn) - new Date(b.clockIn));
+      const techTotalMs = techShifts.reduce((sum, s) => sum + durationMs(s), 0);
+      grandTotalMs += techTotalMs;
+
+      html += `
+        <div class="tc-tech-block">
+          <div class="tc-tech-header">
+            <span>${escapeHtml(tech)}</span>
+            <span class="tc-tech-total">${fmtDuration(techTotalMs)}</span>
+          </div>
+          ${techShifts.map(s => `
+            <div class="tc-shift-line">
+              <span class="job">${escapeHtml(s.job)}${!s.clockOut ? '<span class="tc-ongoing-tag">ongoing</span>' : ''}</span>
+              <span class="when">${fmtDateShort(s.clockIn)}, ${fmtTime(s.clockIn)}–${s.clockOut ? fmtTime(s.clockOut) : 'now'}</span>
+              <span class="dur">${fmtDuration(durationMs(s))}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+
+    html += `
+      <div class="tc-grand-total">
+        <span class="label">Total, all techs</span>
+        <span class="value">${fmtDuration(grandTotalMs)}</span>
+      </div>
+    `;
+
+    timesheetBody.innerHTML = html;
+  }
+
+  tcAuthReady.then(() => {
+    SHIFTS_COL.onSnapshot(
+      (snap) => {
+        shifts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        connEl.textContent = '';
+        connEl.className = 'tc-conn';
+        renderClockArea();
+        if (document.getElementById('tc-panel-timesheet').classList.contains('active')) {
+          renderTimesheet();
+        }
+      },
+      (err) => {
+        connEl.textContent = 'Connection lost — check your internet connection.';
+        connEl.className = 'tc-conn err';
+      }
+    );
+  });
+
+  // Live-update the elapsed clock every second while someone is clocked in
+  setInterval(() => {
+    const liveEl = document.getElementById('tc-live-elapsed');
+    if (!liveEl || !selectedTech) return;
+    const open = findOpenShift(selectedTech);
+    if (open) liveEl.textContent = fmtDurationClock(durationMs(open));
+  }, 1000);
+})();
+</script>
+</body>
+</html>
